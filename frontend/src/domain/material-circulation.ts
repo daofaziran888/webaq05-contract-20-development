@@ -1,6 +1,7 @@
 export const formats = ['正文', '强调', '重点', '删除线'] as const
 export const scopes = ['对方可阅', '仅供经办'] as const
 const storageKey = 'contract-review-desk:circulation:v1'
+export const circulationStorageKey = storageKey
 const maxIntakeSize = 256 * 1024
 
 export type Format = (typeof formats)[number]
@@ -197,7 +198,7 @@ export async function verifyReceipt(input: string, copy: Copy): Promise<Receipt>
   return { reference: copy.reference, copyDigest: digest, acknowledgedAt }
 }
 
-async function copyDigest(copy: Copy): Promise<string> {
+export async function copyDigest(copy: Copy): Promise<string> {
   const stable = readCopy(JSON.stringify(copy))
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(stable)))
   return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')

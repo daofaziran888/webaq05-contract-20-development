@@ -1,6 +1,7 @@
 <template>
   <section class="page circulation">
     <div class="page-head"><h2>合同材料流转</h2></div>
+    <ReinspectionPanel />
     <section class="desk-panel" aria-labelledby="intake-title">
       <h3 id="intake-title">收件登记</h3>
       <div class="desk-actions">
@@ -51,7 +52,7 @@
       <h3 id="delivery-title">签发和归档</h3>
       <RouterLink to="/delivery-reader">打开交付件查验页</RouterLink>
       <label v-if="docket.deliveries.length" class="desk-field">签发编号
-        <select v-model="deliveryKey">
+        <select v-model="deliveryKey" data-testid="delivery-key-select">
           <option value="">请选择签发件</option>
           <option v-for="item in docket.deliveries" :key="item.copy.reference" :value="item.copy.reference">
             {{ item.copy.reference }} · {{ item.copy.counterparty }}
@@ -115,6 +116,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { listRows } from '@/data/local-store'
 import ContractSections from '@/components/ContractSections.vue'
+import ReinspectionPanel from '@/components/ReinspectionPanel.vue'
 import {
   acknowledge, archiveCopy, counterpartySections, createRevisedPacket, downloadCopy, downloadDispatch, issue, loadDocket,
   packetKey, readPacket, recordReceipt, register, registerDispatch, returnForChange, samplePacket, saveReturnedEdit, updateDocket,
@@ -171,8 +173,12 @@ onMounted(() => {
   refresh()
   prepareSource()
   window.addEventListener('storage', refresh)
+  window.addEventListener('circulation:docket-changed', refresh)
 })
-onUnmounted(() => window.removeEventListener('storage', refresh))
+onUnmounted(() => {
+  window.removeEventListener('storage', refresh)
+  window.removeEventListener('circulation:docket-changed', refresh)
+})
 
 async function chooseFile(event: Event) {
   const target = event.target as HTMLInputElement
@@ -193,6 +199,7 @@ function change(action: (current: Docket) => void, feedback: string): boolean {
   try {
     docket.value = updateDocket(localStorage, action)
     message.value = feedback
+    window.dispatchEvent(new Event('circulation:docket-changed'))
     return true
   } catch (error) {
     message.value = error instanceof Error ? error.message : '材料无法办理'
